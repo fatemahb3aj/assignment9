@@ -1,45 +1,60 @@
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+import { request } from "./request.js";
 
-async function request(path, options = {}) {
-  const headers = { ...(options.headers || {}) };
-  if (options.body !== undefined) headers["Content-Type"] = "application/json";
-
-  const res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
-  if (res.status === 204) return null;
-
-  const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`);
-  return data;
-}
-
-export function fetchBooks(filters = {}, signal) {
+export async function fetchBooks(filters = {}, signal) {
   const params = new URLSearchParams();
+
   if (filters.genre) params.set("genre", filters.genre);
   if (filters.read) params.set("read", filters.read);
+  if (filters.author) params.set("author", filters.author);
+  if (filters.tag) params.set("tag", filters.tag);
   if (filters.q?.trim()) params.set("q", filters.q.trim());
   if (filters.sort) params.set("sort", filters.sort);
   if (filters.order) params.set("order", filters.order);
+  if (filters.page) params.set("page", filters.page);
+  if (filters.limit) params.set("limit", filters.limit);
 
   const query = params.toString();
-  return request(query ? `/api/books?${query}` : "/api/books", { signal });
+
+  return request(
+    query ? `/api/books?${query}` : "/api/books",
+    { signal }
+  );
 }
 
-export function fetchStats(signal) {
-  return request("/api/stats", { signal });
+export async function fetchStats(signal) {
+  const result = await request("/api/stats", { signal });
+  return result.data;
 }
 
-export function createBook(bookData) {
-  return request("/api/books", { method: "POST", body: JSON.stringify(bookData) });
+export async function createBook(bookData) {
+  const result = await request("/api/books", {
+    method: "POST",
+    body: JSON.stringify(bookData)
+  });
+
+  return result.data;
 }
 
-export function replaceBookById(id, bookData) {
-  return request(`/api/books/${id}`, { method: "PUT", body: JSON.stringify(bookData) });
+export async function replaceBookById(id, bookData) {
+  const result = await request(`/api/books/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(bookData)
+  });
+
+  return result.data;
 }
 
-export function patchBookById(id, partialData) {
-  return request(`/api/books/${id}`, { method: "PATCH", body: JSON.stringify(partialData) });
+export async function patchBookById(id, partialData) {
+  const result = await request(`/api/books/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(partialData)
+  });
+
+  return result.data;
 }
 
-export function deleteBookById(id) {
-  return request(`/api/books/${id}`, { method: "DELETE" });
+export async function deleteBookById(id) {
+  await request(`/api/books/${id}`, {
+    method: "DELETE"
+  });
 }
