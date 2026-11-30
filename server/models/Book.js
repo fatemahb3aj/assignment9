@@ -69,6 +69,16 @@ const bookSchema = new mongoose.Schema({
         transform: transformJSON
     }
 });
+bookSchema.index(
+    { title: 1, author: 1 },
+    {
+        unique: true,
+        collation: {
+            locale: "en",
+            strength: 2
+        }
+    }
+);
 
 const Book = mongoose.model("Book", bookSchema);
 
