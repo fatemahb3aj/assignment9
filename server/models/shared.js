@@ -1,3 +1,12 @@
+export const genres = [
+    "fiction",
+    "non-fiction",
+    "science",
+    "history",
+    "fantasy",
+    "other"
+];
+
 export function transformJSON(document, returnedObject) {
     returnedObject.id = returnedObject._id.toString();
 
