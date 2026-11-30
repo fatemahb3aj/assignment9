@@ -1,3 +1,6 @@
+import mongoose from "mongoose";
+import Author from "./models/Author.js";
+import Book from "./models/Book.js";
 import express from "express";
 import cors from "cors";
 import {
@@ -15,6 +18,7 @@ import { parsePositiveInt, validateBookInput, cleanBookFields } from "./validate
 const app = express();
 const port = process.env.PORT || 3000;
 const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+const MONGODB_URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/readinglist";
 const genres = ["fiction", "non-fiction", "science", "history", "fantasy", "other"];
 
 app.use(cors({ origin: clientOrigin }));
@@ -239,6 +243,24 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Something went wrong" });
 });
 
-app.listen(port, () => {
-  console.log(`Server running on http://localhost:${port}`);
-});
+async function startServer() {
+  try {
+    await mongoose.connect(MONGODB_URI, {
+      serverSelectionTimeoutMS: 5000
+    });
+
+    await Author.init();
+    await Book.init();
+
+    console.log("Connected to MongoDB");
+
+    app.listen(port, () => {
+      console.log(`Server running on http://localhost:${port}`);
+    });
+  } catch (error) {
+    console.error("Database connection failed:", error.message);
+    process.exit(1);
+  }
+}
+
+startServer();
