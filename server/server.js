@@ -3,33 +3,24 @@ import Author from "./models/Author.js";
 import Book from "./models/Book.js";
 import express from "express";
 import cors from "cors";
-import {
-  getAllBooks,
-  getBookById,
-  isDuplicateBook,
-  addBook,
-  replaceBook,
-  updateBook,
-  deleteBook,
-  getStats,
-} from "./booksStore.js";
-import { parsePositiveInt, validateBookInput, cleanBookFields } from "./validate.js";
+import { genres } from "./models/shared.js";
 
 const app = express();
 const port = process.env.PORT || 3000;
 const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
 const MONGODB_URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/readinglist";
-const genres = ["fiction", "non-fiction", "science", "history", "fantasy", "other"];
 
 app.use(cors({
   origin: clientOrigin,
   exposedHeaders: ["X-Total-Count"]
 }));
+
 app.use(express.json());
 
 function isRepeated(val) {
   return Array.isArray(val);
 }
+
 function isValidObjectId(id) {
   return mongoose.isObjectIdOrHexString(id);
 }
@@ -56,196 +47,493 @@ function handleDatabaseError(err, res, next) {
 
   next(err);
 }
-app.get("/api/books", async (req, res, next) => {
-  try {
-    const { genre, read, q, sort, order, limit, page } = req.query;
 
-    if ([genre, read, q, sort, order, limit, page].some(isRepeated)) {
-      return res.status(400).json({ error: "Repeated query parameter." });
+async function authorExists(id) {
+  if (!isValidObjectId(id)) {
+    return false;
+  }
+
+  return Boolean(await Author.exists({ _id: id }));
+}
+
+function getBookFields(body) {
+  const fields = {};
+
+  const allowed = [
+    "title",
+    "author",
+    "year",
+    "genre",
+    "read",
+    "rating",
+    "tags"
+  ];
+
+  for (const field of allowed) {
+    if (body[field] !== undefined) {
+      fields[field] = body[field];
+    }
+  }
+
+  return fields;
+}
+
+// Author routes
+
+app.get("/api/authors", async (req, res, next) => {
+  try {
+    const authors = await Author.find().sort({ name: 1 });
+    res.json(authors);
+  } catch (err) {
+    handleDatabaseError(err, res, next);
+  }
+});
+
+app.get("/api/authors/:id", async (req, res, next) => {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "Invalid id" });
     }
 
-    let list = await getAllBooks();
+    const author = await Author.findById(req.params.id);
+
+    if (!author) {
+      return res.status(404).json({ error: "Author not found" });
+    }
+
+    res.json(author);
+  } catch (err) {
+    handleDatabaseError(err, res, next);
+  }
+});
+
+app.post("/api/authors", async (req, res, next) => {
+  try {
+    const author = await Author.create({
+      name: req.body.name,
+      born: req.body.born
+    });
+
+    res.status(201)
+      .location(`/api/authors/${author.id}`)
+      .json(author);
+  } catch (err) {
+    handleDatabaseError(err, res, next);
+  }
+});
+
+app.patch("/api/authors/:id", async (req, res, next) => {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "Invalid id" });
+    }
+
+    const author = await Author.findById(req.params.id);
+
+    if (!author) {
+      return res.status(404).json({ error: "Author not found" });
+    }
+
+    if (req.body.name !== undefined) {
+      author.name = req.body.name;
+    }
+
+    if (req.body.born !== undefined) {
+      author.born = req.body.born;
+    }
+
+    await author.save();
+
+    res.json(author);
+  } catch (err) {
+    handleDatabaseError(err, res, next);
+  }
+});
+
+app.delete("/api/authors/:id", async (req, res, next) => {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "Invalid id" });
+    }
+
+    const author = await Author.findById(req.params.id);
+
+    if (!author) {
+      return res.status(404).json({ error: "Author not found" });
+    }
+
+    const bookExists = await Book.exists({
+      author: author._id
+    });
+
+    if (bookExists) {
+      return res.status(409).json({
+        error: "Cannot delete an author who has books"
+      });
+    }
+
+    await author.deleteOne();
+
+    res.status(204).send();
+  } catch (err) {
+    handleDatabaseError(err, res, next);
+  }
+});
+
+// Get books with filters, sorting and pagination
+
+app.get("/api/books", async (req, res, next) => {
+  try {
+    const {
+      genre,
+      read,
+      author,
+      tag,
+      q,
+      sort,
+      order,
+      limit,
+      page
+    } = req.query;
+
+    const values = [
+      genre, read, author, tag, q,
+      sort, order, limit, page
+    ];
+
+    if (values.some(isRepeated)) {
+      return res.status(400).json({
+        error: "Repeated query parameter"
+      });
+    }
+
+    const filter = {};
 
     if (genre !== undefined) {
       if (!genres.includes(genre)) {
-        return res.status(400).json({ error: "Invalid genre." });
+        return res.status(400).json({
+          error: "Invalid genre"
+        });
       }
-      list = list.filter((b) => b.genre === genre);
+
+      filter.genre = genre;
     }
 
     if (read !== undefined) {
       if (read !== "true" && read !== "false") {
-        return res.status(400).json({ error: "read must be true or false." });
+        return res.status(400).json({
+          error: "Invalid read value"
+        });
       }
-      list = list.filter((b) => b.read === (read === "true"));
+
+      filter.read = read === "true";
     }
 
-    if (q !== undefined) {
-      const text = String(q).trim().toLowerCase();
-      if (text) {
-        list = list.filter(
-          (b) => b.title.toLowerCase().includes(text) || b.author.toLowerCase().includes(text)
-        );
+    if (author !== undefined) {
+      if (!isValidObjectId(author)) {
+        return res.status(400).json({
+          error: "Invalid author"
+        });
       }
+
+      filter.author = author;
     }
 
-    const sortBy = sort === undefined ? "id" : sort;
-    const dir = order === undefined ? "asc" : order;
-    const allowedSort = ["id", "title", "author", "year", "rating"];
+    if (tag !== undefined) {
+      if (!tag.trim()) {
+        return res.status(400).json({
+          error: "Invalid tag"
+        });
+      }
+
+      filter.tags = tag.trim().toLowerCase();
+    }
+
+    if (q !== undefined && q.trim()) {
+      const text = q.trim().replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+      );
+
+      const regex = new RegExp(text, "i");
+
+      const matchingAuthors = await Author.find({
+        name: regex
+      }).select("_id");
+
+      filter.$or = [
+        { title: regex },
+        {
+          author: {
+            $in: matchingAuthors.map(a => a._id)
+          }
+        }
+      ];
+    }
+
+    const sortBy = sort ?? "createdAt";
+    const direction = order ?? "asc";
+
+    const allowedSort = [
+      "title",
+      "year",
+      "rating",
+      "createdAt"
+    ];
 
     if (!allowedSort.includes(sortBy)) {
-      return res.status(400).json({ error: "Invalid sort." });
-    }
-    if (dir !== "asc" && dir !== "desc") {
-      return res.status(400).json({ error: "Invalid order." });
-    }
-
-    const copy = [...list].sort((a, b) => {
-      if (sortBy === "rating") {
-        if (a.rating === null && b.rating === null) return 0;
-        if (a.rating === null) return 1;
-        if (b.rating === null) return -1;
-        return dir === "asc" ? a.rating - b.rating : b.rating - a.rating;
-      }
-      if (sortBy === "id" || sortBy === "year") {
-        return dir === "asc" ? a[sortBy] - b[sortBy] : b[sortBy] - a[sortBy];
-      }
-      const cmp = a[sortBy].localeCompare(b[sortBy]);
-      return dir === "asc" ? cmp : -cmp;
-    });
-
-    const pageNum = page === undefined ? 1 : parsePositiveInt(page);
-    const limitNum = limit === undefined ? 50 : parsePositiveInt(limit);
-
-    if (!pageNum || !limitNum || limitNum > 50) {
-      return res.status(400).json({ error: "Invalid page or limit." });
+      return res.status(400).json({
+        error: "Invalid sort"
+      });
     }
 
-    const start = (pageNum - 1) * limitNum;
-    res.json(copy.slice(start, start + limitNum));
+    if (!["asc", "desc"].includes(direction)) {
+      return res.status(400).json({
+        error: "Invalid order"
+      });
+    }
+
+    if (
+      (page !== undefined && !/^\d+$/.test(page)) ||
+      (limit !== undefined && !/^\d+$/.test(limit))
+    ) {
+      return res.status(400).json({
+        error: "Invalid page or limit"
+      });
+    }
+
+    const pageNum = page === undefined ? 1 : Number(page);
+    const limitNum = limit === undefined ? 10 : Number(limit);
+
+    if (
+      !Number.isSafeInteger(pageNum) ||
+      pageNum < 1 ||
+      !Number.isSafeInteger(limitNum) ||
+      limitNum < 1 ||
+      limitNum > 50 ||
+      !Number.isSafeInteger((pageNum - 1) * limitNum)
+    ) {
+      return res.status(400).json({
+        error: "Invalid page or limit"
+      });
+    }
+
+    const [books, total] = await Promise.all([
+      Book.find(filter)
+        .populate("author")
+        .sort({
+          [sortBy]: direction === "asc" ? 1 : -1,
+          _id: 1
+        })
+        .skip((pageNum - 1) * limitNum)
+        .limit(limitNum),
+
+      Book.countDocuments(filter)
+    ]);
+
+    res.set("X-Total-Count", String(total));
+    res.json(books);
+
   } catch (err) {
-    next(err);
+    handleDatabaseError(err, res, next);
   }
 });
+
+// Get one book
 
 app.get("/api/books/:id", async (req, res, next) => {
   try {
-    const id = parsePositiveInt(req.params.id);
-    if (!id) return res.status(400).json({ error: "Invalid id." });
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        error: "Invalid id"
+      });
+    }
 
-    const book = await getBookById(id);
-    if (!book) return res.status(404).json({ error: "Book not found." });
+    const book = await Book.findById(req.params.id)
+      .populate("author");
+
+    if (!book) {
+      return res.status(404).json({
+        error: "Book not found"
+      });
+    }
 
     res.json(book);
   } catch (err) {
-    next(err);
+    handleDatabaseError(err, res, next);
   }
 });
+
+// Add a book
 
 app.post("/api/books", async (req, res, next) => {
   try {
-    const body = { ...req.body };
-    delete body.id;
+    const fields = getBookFields(req.body);
 
-    const errors = validateBookInput(body, true);
-    if (errors.length > 0) {
-      return res.status(400).json({ error: errors.join(" ") });
+    if (!(await authorExists(fields.author))) {
+      return res.status(400).json({
+        error: "Invalid author"
+      });
     }
 
-    const cleaned = cleanBookFields(body);
-    if (await isDuplicateBook(cleaned.title, cleaned.author)) {
-      return res.status(409).json({ error: "Duplicate book." });
-    }
+    const book = await Book.create(fields);
 
-    const created = await addBook(cleaned);
-    res.status(201).location(`/api/books/${created.id}`).json(created);
+    await book.populate("author");
+
+    res.status(201)
+      .location(`/api/books/${book.id}`)
+      .json(book);
   } catch (err) {
-    next(err);
+    handleDatabaseError(err, res, next);
   }
 });
+
+// Replace a book
 
 app.put("/api/books/:id", async (req, res, next) => {
   try {
-    const id = parsePositiveInt(req.params.id);
-    if (!id) return res.status(400).json({ error: "Invalid id." });
-
-    const existing = await getBookById(id);
-    if (!existing) return res.status(404).json({ error: "Book not found." });
-
-    const body = { ...req.body };
-    delete body.id;
-
-    const errors = validateBookInput(body, true);
-    if (errors.length > 0) {
-      return res.status(400).json({ error: errors.join(" ") });
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        error: "Invalid id"
+      });
     }
 
-    const cleaned = cleanBookFields(body);
-    if (await isDuplicateBook(cleaned.title, cleaned.author, id)) {
-      return res.status(409).json({ error: "Duplicate book." });
+    const book = await Book.findById(req.params.id);
+
+    if (!book) {
+      return res.status(404).json({
+        error: "Book not found"
+      });
     }
 
-    const updated = await replaceBook(id, cleaned);
-    res.json(updated);
+    const fields = getBookFields(req.body);
+
+    if (!(await authorExists(fields.author))) {
+      return res.status(400).json({
+        error: "Invalid author"
+      });
+    }
+
+    book.title = fields.title;
+    book.author = fields.author;
+    book.year = fields.year;
+    book.genre = fields.genre === undefined ? "other" : fields.genre;
+    book.read = fields.read === undefined ? false : fields.read;
+    book.rating = fields.rating === undefined ? null : fields.rating;
+    book.tags = fields.tags === undefined ? [] : fields.tags;
+
+    await book.save();
+    await book.populate("author");
+
+    res.json(book);
   } catch (err) {
-    next(err);
+    handleDatabaseError(err, res, next);
   }
 });
+
+// Update a book
 
 app.patch("/api/books/:id", async (req, res, next) => {
   try {
-    const id = parsePositiveInt(req.params.id);
-    if (!id) return res.status(400).json({ error: "Invalid id." });
-
-    const existing = await getBookById(id);
-    if (!existing) return res.status(404).json({ error: "Book not found." });
-
-    const body = { ...req.body };
-    delete body.id;
-
-    const errors = validateBookInput(body, false);
-    if (errors.length > 0) {
-      return res.status(400).json({ error: errors.join(" ") });
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        error: "Invalid id"
+      });
     }
 
-    const merged = cleanBookFields(body, existing);
-    const mergedErrors = validateBookInput(merged, true);
-    if (mergedErrors.length > 0) {
-      return res.status(400).json({ error: mergedErrors.join(" ") });
+    const book = await Book.findById(req.params.id);
+
+    if (!book) {
+      return res.status(404).json({
+        error: "Book not found"
+      });
     }
 
-    if (await isDuplicateBook(merged.title, merged.author, id)) {
-      return res.status(409).json({ error: "Duplicate book." });
+    const fields = getBookFields(req.body);
+
+    if (fields.author !== undefined) {
+      if (!(await authorExists(fields.author))) {
+        return res.status(400).json({
+          error: "Invalid author"
+        });
+      }
     }
 
-    const updated = await updateBook(id, merged);
-    res.json(updated);
+    book.set(fields);
+
+    await book.save();
+    await book.populate("author");
+
+    res.json(book);
   } catch (err) {
-    next(err);
+    handleDatabaseError(err, res, next);
   }
 });
+
+// Delete a book
 
 app.delete("/api/books/:id", async (req, res, next) => {
   try {
-    const id = parsePositiveInt(req.params.id);
-    if (!id) return res.status(400).json({ error: "Invalid id." });
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        error: "Invalid id"
+      });
+    }
 
-    const ok = await deleteBook(id);
-    if (!ok) return res.status(404).json({ error: "Book not found." });
+    const book = await Book.findById(req.params.id);
+
+    if (!book) {
+      return res.status(404).json({
+        error: "Book not found"
+      });
+    }
+
+    await book.deleteOne();
 
     res.status(204).send();
   } catch (err) {
-    next(err);
+    handleDatabaseError(err, res, next);
   }
 });
 
+// Statistics
+
 app.get("/api/stats", async (req, res, next) => {
   try {
-    res.json(await getStats());
+    const books = await Book.find();
+
+    const total = books.length;
+    const read = books.filter(book => book.read).length;
+    const unread = total - read;
+
+    const rated = books.filter(
+      book => book.read && book.rating !== null
+    );
+
+    const averageRating = rated.length === 0
+      ? null
+      : rated.reduce((sum, book) => sum + book.rating, 0)
+        / rated.length;
+
+    const byGenre = {};
+
+    for (const book of books) {
+      byGenre[book.genre] = (byGenre[book.genre] || 0) + 1;
+    }
+
+    res.json({
+      total,
+      read,
+      unread,
+      averageRating,
+      byGenre
+    });
   } catch (err) {
-    next(err);
+    handleDatabaseError(err, res, next);
   }
 });
+
+// Test error route
 
 app.get("/api/crash", async (req, res, next) => {
   try {
@@ -255,21 +543,37 @@ app.get("/api/crash", async (req, res, next) => {
   }
 });
 
+// Unknown API routes
+
 app.use("/api", (req, res) => {
-  res.status(404).json({ error: "Not found" });
+  res.status(404).json({
+    error: "Not found"
+  });
 });
+
+// Invalid JSON
 
 app.use((err, req, res, next) => {
   if (err instanceof SyntaxError && err.status === 400) {
-    return res.status(400).json({ error: "Invalid JSON." });
+    return res.status(400).json({
+      error: "Invalid JSON"
+    });
   }
+
   next(err);
 });
 
+// Server errors
+
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).json({ error: "Something went wrong" });
+
+  res.status(500).json({
+    error: "Something went wrong"
+  });
 });
+
+// Connect to MongoDB and start server
 
 async function startServer() {
   try {
