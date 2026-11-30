@@ -21,13 +21,41 @@ const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
 const MONGODB_URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/readinglist";
 const genres = ["fiction", "non-fiction", "science", "history", "fantasy", "other"];
 
-app.use(cors({ origin: clientOrigin }));
+app.use(cors({
+  origin: clientOrigin,
+  exposedHeaders: ["X-Total-Count"]
+}));
 app.use(express.json());
 
 function isRepeated(val) {
   return Array.isArray(val);
 }
+function isValidObjectId(id) {
+  return mongoose.isObjectIdOrHexString(id);
+}
 
+function handleDatabaseError(err, res, next) {
+  if (err.name === "ValidationError") {
+    return res.status(400).json({
+      error: "Validation failed",
+      details: Object.values(err.errors).map(error => error.message)
+    });
+  }
+
+  if (err.name === "CastError") {
+    return res.status(400).json({
+      error: "Invalid value"
+    });
+  }
+
+  if (err.code === 11000) {
+    return res.status(409).json({
+      error: "Duplicate entry"
+    });
+  }
+
+  next(err);
+}
 app.get("/api/books", async (req, res, next) => {
   try {
     const { genre, read, q, sort, order, limit, page } = req.query;
