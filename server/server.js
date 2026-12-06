@@ -6,6 +6,7 @@ import cors from "cors";
 import { genres } from "./models/shared.js";
 import User from "./models/User.js";
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -26,7 +27,7 @@ app.use(cors({
 }));
 
 app.use(express.json());
-
+const dummyHash = await bcrypt.hash("dummy-password", 12);
 function isRepeated(val) {
   return Array.isArray(val);
 }
@@ -137,6 +138,72 @@ app.post("/api/auth/register", async (req, res, next) => {
         }
 
         handleDatabaseError(err, res, next);
+    }
+});
+
+// Login
+
+app.post("/api/auth/login", async (req, res, next) => {
+    try {
+        const { email, password } = req.body ?? {};
+
+        if (
+            typeof email !== "string" ||
+            typeof password !== "string" ||
+            !email.trim() ||
+            !password
+        ) {
+            return res.status(400).json({
+                error: "Email and password are required"
+            });
+        }
+
+        const cleanEmail = email.trim().toLowerCase();
+
+        const user = await User.findOne({
+            email: cleanEmail
+        }).select("+passwordHash");
+
+        const passwordHash = user
+            ? user.passwordHash
+            : dummyHash;
+
+        const passwordMatches = await bcrypt.compare(
+            password,
+            passwordHash
+        );
+
+        if (
+            !user ||
+            !passwordMatches ||
+            Buffer.byteLength(password, "utf8") > 72
+        ) {
+            res.set("WWW-Authenticate", "Bearer");
+
+            return res.status(401).json({
+                error: "Invalid email or password"
+            });
+        }
+
+        const token = jwt.sign(
+            {
+                sub: user.id,
+                role: user.role
+            },
+            JWT_SECRET,
+            {
+                algorithm: "HS256",
+                expiresIn: JWT_EXPIRES_IN
+            }
+        );
+
+        res.json({
+            token,
+            user
+        });
+
+    } catch (err) {
+        next(err);
     }
 });
 
