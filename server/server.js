@@ -5,6 +5,7 @@ import express from "express";
 import cors from "cors";
 import { genres } from "./models/shared.js";
 import User from "./models/User.js";
+import bcrypt from "bcrypt";
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -86,6 +87,58 @@ function getBookFields(body) {
 
   return fields;
 }
+
+// Register a new user
+
+app.post("/api/auth/register", async (req, res, next) => {
+    try {
+        const { email, password } = req.body ?? {};
+
+        if (
+            typeof email !== "string" ||
+            typeof password !== "string"
+        ) {
+            return res.status(400).json({
+                error: "Email and password are required"
+            });
+        }
+
+        const cleanEmail = email.trim().toLowerCase();
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            return res.status(400).json({
+                error: "Invalid email"
+            });
+        }
+
+        if (
+            password.length < 8 ||
+            Buffer.byteLength(password, "utf8") > 72
+        ) {
+            return res.status(400).json({
+                error: "Password must have at least 8 characters and at most 72 bytes"
+            });
+        }
+
+        const passwordHash = await bcrypt.hash(password, 12);
+
+        const user = await User.create({
+            email: cleanEmail,
+            passwordHash
+        });
+
+        res.status(201).json(user);
+
+    } catch (err) {
+        if (err.code === 11000) {
+            return res.status(409).json({
+                error: "Email already exists"
+            });
+        }
+
+        handleDatabaseError(err, res, next);
+    }
+});
 
 // Author routes
 
