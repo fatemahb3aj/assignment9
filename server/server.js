@@ -7,6 +7,7 @@ import { genres } from "./models/shared.js";
 import User from "./models/User.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import requireAuth from "./middleware/requireAuth.js";
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -205,6 +206,12 @@ app.post("/api/auth/login", async (req, res, next) => {
     } catch (err) {
         next(err);
     }
+});
+
+// Get the signed in user
+
+app.get("/api/me", requireAuth, (req, res) => {
+    res.json(req.user);
 });
 
 // Author routes
