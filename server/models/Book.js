@@ -14,6 +14,11 @@ const bookSchema = new mongoose.Schema({
         ref: "Author",
         required: true
     },
+    owner: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true
+    },
     year: {
         type: Number,
         required: true,
@@ -70,7 +75,7 @@ const bookSchema = new mongoose.Schema({
     }
 });
 bookSchema.index(
-    { title: 1, author: 1 },
+    { title: 1, author: 1, owner: 1 },
     {
         unique: true,
         collation: {
