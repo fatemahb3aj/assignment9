@@ -214,6 +214,12 @@ app.get("/api/me", requireAuth, (req, res) => {
     res.json(req.user);
 });
 
+// Protect API routes
+
+app.use("/api/books", requireAuth);
+app.use("/api/authors", requireAuth);
+app.use("/api/stats", requireAuth);
+
 // Author routes
 
 app.get("/api/authors", async (req, res, next) => {
