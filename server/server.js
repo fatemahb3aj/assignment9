@@ -4,6 +4,7 @@ import Book from "./models/Book.js";
 import express from "express";
 import cors from "cors";
 import { genres } from "./models/shared.js";
+import User from "./models/User.js";
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -591,6 +592,7 @@ async function startServer() {
 
     await Author.init();
     await Book.init();
+    await User.init();
 
     console.log("Connected to MongoDB");
 
