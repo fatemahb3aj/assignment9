@@ -28,7 +28,9 @@ app.use(cors({
 }));
 
 app.use(express.json());
+
 const dummyHash = await bcrypt.hash("dummy-password", 12);
+
 function isRepeated(val) {
   return Array.isArray(val);
 }
@@ -93,125 +95,125 @@ function getBookFields(body) {
 // Register a new user
 
 app.post("/api/auth/register", async (req, res, next) => {
-    try {
-        const { email, password } = req.body ?? {};
+  try {
+    const { email, password } = req.body ?? {};
 
-        if (
-            typeof email !== "string" ||
-            typeof password !== "string"
-        ) {
-            return res.status(400).json({
-                error: "Email and password are required"
-            });
-        }
-
-        const cleanEmail = email.trim().toLowerCase();
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-            return res.status(400).json({
-                error: "Invalid email"
-            });
-        }
-
-        if (
-            password.length < 8 ||
-            Buffer.byteLength(password, "utf8") > 72
-        ) {
-            return res.status(400).json({
-                error: "Password must have at least 8 characters and at most 72 bytes"
-            });
-        }
-
-        const passwordHash = await bcrypt.hash(password, 12);
-
-        const user = await User.create({
-            email: cleanEmail,
-            passwordHash
-        });
-
-        res.status(201).json(user);
-
-    } catch (err) {
-        if (err.code === 11000) {
-            return res.status(409).json({
-                error: "Email already exists"
-            });
-        }
-
-        handleDatabaseError(err, res, next);
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string"
+    ) {
+      return res.status(400).json({
+        error: "Email and password are required"
+      });
     }
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({
+        error: "Invalid email"
+      });
+    }
+
+    if (
+      password.length < 8 ||
+      Buffer.byteLength(password, "utf8") > 72
+    ) {
+      return res.status(400).json({
+        error: "Password must have at least 8 characters and at most 72 bytes"
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    const user = await User.create({
+      email: cleanEmail,
+      passwordHash
+    });
+
+    res.status(201).json(user);
+
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({
+        error: "Email already exists"
+      });
+    }
+
+    handleDatabaseError(err, res, next);
+  }
 });
 
 // Login
 
 app.post("/api/auth/login", async (req, res, next) => {
-    try {
-        const { email, password } = req.body ?? {};
+  try {
+    const { email, password } = req.body ?? {};
 
-        if (
-            typeof email !== "string" ||
-            typeof password !== "string" ||
-            !email.trim() ||
-            !password
-        ) {
-            return res.status(400).json({
-                error: "Email and password are required"
-            });
-        }
-
-        const cleanEmail = email.trim().toLowerCase();
-
-        const user = await User.findOne({
-            email: cleanEmail
-        }).select("+passwordHash");
-
-        const passwordHash = user
-            ? user.passwordHash
-            : dummyHash;
-
-        const passwordMatches = await bcrypt.compare(
-            password,
-            passwordHash
-        );
-
-        if (
-            !user ||
-            !passwordMatches ||
-            Buffer.byteLength(password, "utf8") > 72
-        ) {
-            res.set("WWW-Authenticate", "Bearer");
-
-            return res.status(401).json({
-                error: "Invalid email or password"
-            });
-        }
-
-        const token = jwt.sign(
-            {
-                sub: user.id,
-                role: user.role
-            },
-            JWT_SECRET,
-            {
-                algorithm: "HS256",
-                expiresIn: JWT_EXPIRES_IN
-            }
-        );
-
-        res.json({
-            token,
-            user
-        });
-
-    } catch (err) {
-        next(err);
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password
+    ) {
+      return res.status(400).json({
+        error: "Email and password are required"
+      });
     }
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    const user = await User.findOne({
+      email: cleanEmail
+    }).select("+passwordHash");
+
+    const passwordHash = user
+      ? user.passwordHash
+      : dummyHash;
+
+    const passwordMatches = await bcrypt.compare(
+      password,
+      passwordHash
+    );
+
+    if (
+      !user ||
+      !passwordMatches ||
+      Buffer.byteLength(password, "utf8") > 72
+    ) {
+      res.set("WWW-Authenticate", "Bearer");
+
+      return res.status(401).json({
+        error: "Invalid email or password"
+      });
+    }
+
+    const token = jwt.sign(
+      {
+        sub: user.id,
+        role: user.role
+      },
+      JWT_SECRET,
+      {
+        algorithm: "HS256",
+        expiresIn: JWT_EXPIRES_IN
+      }
+    );
+
+    res.json({
+      token,
+      user
+    });
+
+  } catch (err) {
+    next(err);
+  }
 });
 
 // Get the signed in user
 
 app.get("/api/me", requireAuth, (req, res) => {
-    res.json(req.user);
+  res.json(req.user);
 });
 
 // Protect API routes
@@ -234,13 +236,17 @@ app.get("/api/authors", async (req, res, next) => {
 app.get("/api/authors/:id", async (req, res, next) => {
   try {
     if (!isValidObjectId(req.params.id)) {
-      return res.status(400).json({ error: "Invalid id" });
+      return res.status(400).json({
+        error: "Invalid id"
+      });
     }
 
     const author = await Author.findById(req.params.id);
 
     if (!author) {
-      return res.status(404).json({ error: "Author not found" });
+      return res.status(404).json({
+        error: "Author not found"
+      });
     }
 
     res.json(author);
@@ -267,13 +273,17 @@ app.post("/api/authors", async (req, res, next) => {
 app.patch("/api/authors/:id", async (req, res, next) => {
   try {
     if (!isValidObjectId(req.params.id)) {
-      return res.status(400).json({ error: "Invalid id" });
+      return res.status(400).json({
+        error: "Invalid id"
+      });
     }
 
     const author = await Author.findById(req.params.id);
 
     if (!author) {
-      return res.status(404).json({ error: "Author not found" });
+      return res.status(404).json({
+        error: "Author not found"
+      });
     }
 
     if (req.body.name !== undefined) {
@@ -295,13 +305,17 @@ app.patch("/api/authors/:id", async (req, res, next) => {
 app.delete("/api/authors/:id", async (req, res, next) => {
   try {
     if (!isValidObjectId(req.params.id)) {
-      return res.status(400).json({ error: "Invalid id" });
+      return res.status(400).json({
+        error: "Invalid id"
+      });
     }
 
     const author = await Author.findById(req.params.id);
 
     if (!author) {
-      return res.status(404).json({ error: "Author not found" });
+      return res.status(404).json({
+        error: "Author not found"
+      });
     }
 
     const bookExists = await Book.exists({
@@ -349,7 +363,9 @@ app.get("/api/books", async (req, res, next) => {
       });
     }
 
-    const filter = {};
+    const filter = {
+      owner: req.user._id
+    };
 
     if (genre !== undefined) {
       if (!genres.includes(genre)) {
@@ -491,8 +507,10 @@ app.get("/api/books/:id", async (req, res, next) => {
       });
     }
 
-    const book = await Book.findById(req.params.id)
-      .populate("author");
+    const book = await Book.findOne({
+      _id: req.params.id,
+      owner: req.user._id
+    }).populate("author");
 
     if (!book) {
       return res.status(404).json({
@@ -518,7 +536,10 @@ app.post("/api/books", async (req, res, next) => {
       });
     }
 
-    const book = await Book.create(fields);
+    const book = await Book.create({
+      ...fields,
+      owner: req.user._id
+    });
 
     await book.populate("author");
 
@@ -540,7 +561,10 @@ app.put("/api/books/:id", async (req, res, next) => {
       });
     }
 
-    const book = await Book.findById(req.params.id);
+    const book = await Book.findOne({
+      _id: req.params.id,
+      owner: req.user._id
+    });
 
     if (!book) {
       return res.status(404).json({
@@ -583,7 +607,10 @@ app.patch("/api/books/:id", async (req, res, next) => {
       });
     }
 
-    const book = await Book.findById(req.params.id);
+    const book = await Book.findOne({
+      _id: req.params.id,
+      owner: req.user._id
+    });
 
     if (!book) {
       return res.status(404).json({
@@ -622,7 +649,10 @@ app.delete("/api/books/:id", async (req, res, next) => {
       });
     }
 
-    const book = await Book.findById(req.params.id);
+    const book = await Book.findOne({
+      _id: req.params.id,
+      owner: req.user._id
+    });
 
     if (!book) {
       return res.status(404).json({
@@ -642,7 +672,9 @@ app.delete("/api/books/:id", async (req, res, next) => {
 
 app.get("/api/stats", async (req, res, next) => {
   try {
-    const books = await Book.find();
+    const books = await Book.find({
+      owner: req.user._id
+    });
 
     const total = books.length;
     const read = books.filter(book => book.read).length;
