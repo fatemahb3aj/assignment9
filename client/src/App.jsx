@@ -1,3 +1,4 @@
+
 import { useAuth } from "./context/AuthContext.jsx";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
@@ -14,6 +15,7 @@ import {
 import {
   getAuthors,
   addAuthor,
+  updateAuthor,
   deleteAuthor,
 } from "./api/authors.js";
 
@@ -33,6 +35,8 @@ const GENRES = [
 
 function ReadingList() {
   const { user, logout } = useAuth();
+  const isAdmin = user.role === "admin";
+
   const [books, setBooks] = useState([]);
   const [authors, setAuthors] = useState([]);
   const [stats, setStats] = useState(null);
@@ -54,6 +58,7 @@ function ReadingList() {
   const [authorName, setAuthorName] = useState("");
   const [authorBorn, setAuthorBorn] = useState("");
   const [selectedAuthor, setSelectedAuthor] = useState("");
+  const [editingAuthor, setEditingAuthor] = useState(null);
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -227,7 +232,12 @@ function ReadingList() {
         payload.born = Number(authorBorn);
       }
 
-      await addAuthor(payload);
+      if (editingAuthor) {
+        await updateAuthor(editingAuthor.id, payload);
+        setEditingAuthor(null);
+      } else {
+        await addAuthor(payload);
+      }
 
       setAuthorName("");
       setAuthorBorn("");
@@ -237,6 +247,24 @@ function ReadingList() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function handleEditAuthor() {
+    const author = authors.find(a => a.id === selectedAuthor);
+
+    if (!author) return;
+
+    setEditingAuthor(author);
+    setAuthorName(author.name);
+    setAuthorBorn(author.born ?? "");
+    setError("");
+  }
+
+  function handleCancelAuthorEdit() {
+    setEditingAuthor(null);
+    setAuthorName("");
+    setAuthorBorn("");
+    setError("");
   }
 
   async function handleDeleteAuthor() {
@@ -250,6 +278,12 @@ function ReadingList() {
 
       if (filters.author === selectedAuthor) {
         changeFilter("author", "");
+      }
+
+      if (editingAuthor?.id === selectedAuthor) {
+        setEditingAuthor(null);
+        setAuthorName("");
+        setAuthorBorn("");
       }
 
       setSelectedAuthor("");
@@ -301,31 +335,51 @@ function ReadingList() {
             type="submit"
             disabled={busy || !authorName.trim()}
           >
-            Add Author
+            {editingAuthor ? "Save Changes" : "Add Author"}
           </button>
+
+          {editingAuthor && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleCancelAuthorEdit}
+            >
+              Cancel
+            </button>
+          )}
         </form>
 
-        <div className="actions">
-          <select
-            value={selectedAuthor}
-            onChange={e => setSelectedAuthor(e.target.value)}
-          >
-            <option value="">Select author</option>
+        {isAdmin && (
+          <div className="actions">
+            <select
+              value={selectedAuthor}
+              onChange={e => setSelectedAuthor(e.target.value)}
+              disabled={busy}
+            >
+              <option value="">Select author</option>
 
-            {authors.map(author => (
-              <option key={author.id} value={author.id}>
-                {author.name}
-              </option>
-            ))}
-          </select>
+              {authors.map(author => (
+                <option key={author.id} value={author.id}>
+                  {author.name}
+                </option>
+              ))}
+            </select>
 
-          <button
-            disabled={busy || !selectedAuthor}
-            onClick={handleDeleteAuthor}
-          >
-            Delete Author
-          </button>
-        </div>
+            <button
+              disabled={busy || !selectedAuthor}
+              onClick={handleEditAuthor}
+            >
+              Edit Author
+            </button>
+
+            <button
+              disabled={busy || !selectedAuthor}
+              onClick={handleDeleteAuthor}
+            >
+              Delete Author
+            </button>
+          </div>
+        )}
       </section>
 
       <section className="card">
