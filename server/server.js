@@ -8,6 +8,7 @@ import User from "./models/User.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import requireAuth from "./middleware/requireAuth.js";
+import requireAdmin from "./middleware/requireAdmin.js";
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -270,7 +271,7 @@ app.post("/api/authors", async (req, res, next) => {
   }
 });
 
-app.patch("/api/authors/:id", async (req, res, next) => {
+app.patch("/api/authors/:id", requireAdmin, async (req, res, next) => {
   try {
     if (!isValidObjectId(req.params.id)) {
       return res.status(400).json({
@@ -302,7 +303,7 @@ app.patch("/api/authors/:id", async (req, res, next) => {
   }
 });
 
-app.delete("/api/authors/:id", async (req, res, next) => {
+app.delete("/api/authors/:id", requireAdmin, async (req, res, next) => {
   try {
     if (!isValidObjectId(req.params.id)) {
       return res.status(400).json({
