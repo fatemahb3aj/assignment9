@@ -1,0 +1,411 @@
+PASS: Register with attempted admin role (expected 201, got 201)
+POST /api/auth/register
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 170
+ETag: W/"aa-EaHhMebG/g6bvdRM9WgEcuRu57M"
+Date: Mon, 07 Dec 2026 19:07:32 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"email":"api-test-1796670452487@example.com","role":"user","createdAt":"2026-12-07T19:07:32.785Z","updatedAt":"2026-12-07T19:07:32.785Z","id":"6b1703f4dca04567835ff18d"}
+
+PASS: Registration ignores role and hides password hash
+
+PASS: Duplicate registration (expected 409, got 409)
+POST /api/auth/register
+HTTP/1.1 409 Conflict
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 32
+ETag: W/"20-N0CbDIzmlWyrjCtE3NXOzGCeBnY"
+Date: Mon, 07 Dec 2026 19:07:33 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"Email already exists"}
+
+PASS: Invalid registration (expected 400, got 400)
+POST /api/auth/register
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 25
+ETag: W/"19-Hem+AbryzXEwkXZ5J5oVEiIDHfw"
+Date: Mon, 07 Dec 2026 19:07:33 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"Invalid email"}
+
+PASS: Login (expected 200, got 200)
+POST /api/auth/login
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 381
+ETag: W/"17d-pZuGo5Nd9X0HKdMOLFHQeaOZDK0"
+Date: Mon, 07 Dec 2026 19:07:33 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"token":"[REDACTED]","user":{"email":"api-test-1796670452487@example.com","role":"user","createdAt":"2026-12-07T19:07:32.785Z","updatedAt":"2026-12-07T19:07:32.785Z","id":"6b1703f4dca04567835ff18d"}}
+
+PASS: Wrong password (expected 401, got 401)
+POST /api/auth/login
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+WWW-Authenticate: Bearer
+Content-Type: application/json; charset=utf-8
+Content-Length: 37
+ETag: W/"25-3YG4LRpklFolV4uVOnUIRm2hZA0"
+Date: Mon, 07 Dec 2026 19:07:33 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"Invalid email or password"}
+
+PASS: Unknown email (expected 401, got 401)
+POST /api/auth/login
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+WWW-Authenticate: Bearer
+Content-Type: application/json; charset=utf-8
+Content-Length: 37
+ETag: W/"25-3YG4LRpklFolV4uVOnUIRm2hZA0"
+Date: Mon, 07 Dec 2026 19:07:34 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"Invalid email or password"}
+
+PASS: Same login error
+
+PASS: Current user (expected 200, got 200)
+GET /api/me
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 170
+ETag: W/"aa-EaHhMebG/g6bvdRM9WgEcuRu57M"
+Date: Mon, 07 Dec 2026 19:07:34 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"email":"api-test-1796670452487@example.com","role":"user","createdAt":"2026-12-07T19:07:32.785Z","updatedAt":"2026-12-07T19:07:32.785Z","id":"6b1703f4dca04567835ff18d"}
+
+PASS: Missing token (expected 401, got 401)
+GET /api/me
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+WWW-Authenticate: Bearer
+Content-Type: application/json; charset=utf-8
+Content-Length: 24
+ETag: W/"18-XPDV80vbMk4yY1/PADG4jYM4rSI"
+Date: Mon, 07 Dec 2026 19:07:34 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"Unauthorized"}
+
+PASS: Tampered role (expected 401, got 401)
+GET /api/me
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+WWW-Authenticate: Bearer
+Content-Type: application/json; charset=utf-8
+Content-Length: 24
+ETag: W/"18-XPDV80vbMk4yY1/PADG4jYM4rSI"
+Date: Mon, 07 Dec 2026 19:07:34 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"Unauthorized"}
+
+PASS: Expired token (expected 401, got 401)
+GET /api/me
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+WWW-Authenticate: Bearer
+Content-Type: application/json; charset=utf-8
+Content-Length: 24
+ETag: W/"18-XPDV80vbMk4yY1/PADG4jYM4rSI"
+Date: Mon, 07 Dec 2026 19:07:34 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"Unauthorized"}
+
+PASS: Seeded user login (expected 200, got 200)
+POST /api/auth/login
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 364
+ETag: W/"16c-PoGv/K9Ijs4svlhgPJzHa4H2Ol4"
+Date: Mon, 07 Dec 2026 19:07:34 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"token":"[REDACTED]","user":{"email":"user1@example.com","role":"user","createdAt":"2026-12-07T14:36:38.305Z","updatedAt":"2026-12-07T14:36:38.305Z","id":"6b16c47636c50b5908c8ee0b"}}
+
+PASS: Admin login (expected 200, got 200)
+POST /api/auth/login
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 366
+ETag: W/"16e-IJ0+urk7uekTLZ0wzj8/iJDD/d8"
+Date: Mon, 07 Dec 2026 19:07:34 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"token":"[REDACTED]","user":{"email":"admin@example.com","role":"admin","createdAt":"2026-12-07T14:36:38.306Z","updatedAt":"2026-12-07T14:48:28.971Z","id":"6b16c47636c50b5908c8ee0d"}}
+
+PASS: Seeded user books (expected 200, got 200)
+GET /api/books
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+X-Total-Count: 4
+Content-Type: application/json; charset=utf-8
+Content-Length: 1601
+ETag: W/"641-v1bPu6wzZ7zxPNUahBGznBRyOfY"
+Date: Mon, 07 Dec 2026 19:07:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+[{"title":"The Hobbit","author":{"name":"J.R.R. Tolkien","born":1892,"createdAt":"2026-12-07T14:36:38.323Z","updatedAt":"2026-12-07T14:36:38.323Z","id":"6b16c47636c50b5908c8ee0e"},"owner":"6b16c47636c50b5908c8ee0b","year":1937,"genre":"fantasy","read":true,"rating":5,"tags":["adventure","magic"],"createdAt":"2026-12-07T14:36:38.344Z","updatedAt":"2026-12-07T14:36:38.344Z","id":"6b16c47636c50b5908c8ee12"},{"title":"The Lord of the Rings","author":{"name":"J.R.R. Tolkien","born":1892,"createdAt":"2026-12-07T14:36:38.323Z","updatedAt":"2026-12-07T14:36:38.323Z","id":"6b16c47636c50b5908c8ee0e"},"owner":"6b16c47636c50b5908c8ee0b","year":1954,"genre":"fantasy","read":true,"rating":5,"tags":["adventure"],"createdAt":"2026-12-07T14:36:38.344Z","updatedAt":"2026-12-07T14:36:38.344Z","id":"6b16c47636c50b5908c8ee13"},{"title":"1984","author":{"name":"George Orwell","born":1903,"createdAt":"2026-12-07T14:36:38.323Z","updatedAt":"2026-12-07T14:36:38.323Z","id":"6b16c47636c50b5908c8ee0f"},"owner":"6b16c47636c50b5908c8ee0b","year":1949,"genre":"fiction","read":true,"rating":4,"tags":["dystopia"],"createdAt":"2026-12-07T14:36:38.344Z","updatedAt":"2026-12-07T14:36:38.344Z","id":"6b16c47636c50b5908c8ee14"},{"title":"Animal Farm","author":{"name":"George Orwell","born":1903,"createdAt":"2026-12-07T14:36:38.323Z","updatedAt":"2026-12-07T14:36:38.323Z","id":"6b16c47636c50b5908c8ee0f"},"owner":"6b16c47636c50b5908c8ee0b","year":1945,"genre":"fiction","read":false,"rating":null,"tags":[],"createdAt":"2026-12-07T14:36:38.344Z","updatedAt":"2026-12-07T14:36:38.344Z","id":"6b16c47636c50b5908c8ee15"}]
+
+PASS: List authors (expected 200, got 200)
+GET /api/authors
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 590
+ETag: W/"24e-jThBuO4lTMfvfp8lsUL/CwvHEVM"
+Date: Mon, 07 Dec 2026 19:07:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+[{"name":"George Orwell","born":1903,"createdAt":"2026-12-07T14:36:38.323Z","updatedAt":"2026-12-07T14:36:38.323Z","id":"6b16c47636c50b5908c8ee0f"},{"name":"J.R.R. Tolkien","born":1892,"createdAt":"2026-12-07T14:36:38.323Z","updatedAt":"2026-12-07T14:36:38.323Z","id":"6b16c47636c50b5908c8ee0e"},{"name":"Jane Austen","born":1775,"createdAt":"2026-12-07T14:36:38.323Z","updatedAt":"2026-12-07T14:36:38.323Z","id":"6b16c47636c50b5908c8ee11"},{"name":"Stephen Hawking","born":1942,"createdAt":"2026-12-07T14:36:38.323Z","updatedAt":"2026-12-07T14:36:38.323Z","id":"6b16c47636c50b5908c8ee10"}]
+
+PASS: Other user book hidden (expected 404, got 404)
+GET /api/books/6b16c47636c50b5908c8ee12
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 26
+ETag: W/"1a-9K7Ys+5Z9m3qczPTmMk82VGBL7g"
+Date: Mon, 07 Dec 2026 19:07:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"Book not found"}
+
+PASS: Create book with spoofed owner (expected 201, got 201)
+POST /api/books
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Location: /api/books/6b1703f7dca04567835ff18f
+Content-Type: application/json; charset=utf-8
+Content-Length: 402
+ETag: W/"192-jYl/zgYi7zmenQNT/vHgy6M1Zyo"
+Date: Mon, 07 Dec 2026 19:07:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"title":"API test 1796670455206","author":{"name":"George Orwell","born":1903,"createdAt":"2026-12-07T14:36:38.323Z","updatedAt":"2026-12-07T14:36:38.323Z","id":"6b16c47636c50b5908c8ee0f"},"owner":"6b1703f4dca04567835ff18d","year":2020,"genre":"fiction","read":false,"rating":null,"tags":[],"createdAt":"2026-12-07T19:07:35.264Z","updatedAt":"2026-12-07T19:07:35.264Z","id":"6b1703f7dca04567835ff18f"}
+
+PASS: Owner spoof ignored
+
+PASS: Other user cannot access new book (expected 404, got 404)
+GET /api/books/6b1703f7dca04567835ff18f
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 26
+ETag: W/"1a-9K7Ys+5Z9m3qczPTmMk82VGBL7g"
+Date: Mon, 07 Dec 2026 19:07:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"Book not found"}
+
+PASS: Owner can access new book (expected 200, got 200)
+GET /api/books/6b1703f7dca04567835ff18f
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 402
+ETag: W/"192-jYl/zgYi7zmenQNT/vHgy6M1Zyo"
+Date: Mon, 07 Dec 2026 19:07:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"title":"API test 1796670455206","author":{"name":"George Orwell","born":1903,"createdAt":"2026-12-07T14:36:38.323Z","updatedAt":"2026-12-07T14:36:38.323Z","id":"6b16c47636c50b5908c8ee0f"},"owner":"6b1703f4dca04567835ff18d","year":2020,"genre":"fiction","read":false,"rating":null,"tags":[],"createdAt":"2026-12-07T19:07:35.264Z","updatedAt":"2026-12-07T19:07:35.264Z","id":"6b1703f7dca04567835ff18f"}
+
+PASS: Clean up test book (expected 204, got 204)
+DELETE /api/books/6b1703f7dca04567835ff18f
+HTTP/1.1 204 No Content
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Date: Mon, 07 Dec 2026 19:07:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+
+PASS: Create temporary author (expected 201, got 201)
+POST /api/authors
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Location: /api/authors/6b1703f7dca04567835ff190
+Content-Type: application/json; charset=utf-8
+Content-Length: 143
+ETag: W/"8f-u9VfjypGFMpgi3MvgV9vs1tHUC8"
+Date: Mon, 07 Dec 2026 19:07:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"name":"API Test 1796670455599","createdAt":"2026-12-07T19:07:35.660Z","updatedAt":"2026-12-07T19:07:35.660Z","id":"6b1703f7dca04567835ff190"}
+
+PASS: Normal user cannot delete author (expected 403, got 403)
+DELETE /api/authors/6b1703f7dca04567835ff190
+HTTP/1.1 403 Forbidden
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 21
+ETag: W/"15-TLNzmZqKxaTuFdX/dVWWPBu44/c"
+Date: Mon, 07 Dec 2026 19:07:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":"Forbidden"}
+
+PASS: Admin deletes temporary author (expected 204, got 204)
+DELETE /api/authors/6b1703f7dca04567835ff190
+HTTP/1.1 204 No Content
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Date: Mon, 07 Dec 2026 19:07:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+
+PASS: Test user stats (expected 200, got 200)
+GET /api/stats
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 65
+ETag: W/"41-wWLfxawLM9q6zhCaStDyOgegyxY"
+Date: Mon, 07 Dec 2026 19:07:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"total":0,"read":0,"unread":0,"averageRating":null,"byGenre":{}}
+
+PASS: Seeded user stats (expected 200, got 200)
+GET /api/stats
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin
+Access-Control-Expose-Headers: X-Total-Count
+Content-Type: application/json; charset=utf-8
+Content-Length: 101
+ETag: W/"65-/OAHen7k+mjbC+tilvAc8mf4GjI"
+Date: Mon, 07 Dec 2026 19:07:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"total":4,"read":3,"unread":1,"averageRating":4.666666666666667,"byGenre":{"fantasy":2,"fiction":2}}
+
+PASS: Different user statistics
+
+PASS: CORS preflight (expected 204, got 204)
+OPTIONS /api/books
+HTTP/1.1 204 No Content
+X-Powered-By: Express
+Access-Control-Allow-Origin: http://localhost:5173
+Vary: Origin, Access-Control-Request-Headers
+Access-Control-Allow-Methods: GET,HEAD,PUT,PATCH,POST,DELETE
+Access-Control-Allow-Headers: authorization,content-type
+Access-Control-Expose-Headers: X-Total-Count
+Content-Length: 0
+Date: Mon, 07 Dec 2026 19:07:35 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+
+
+Failures: 0
