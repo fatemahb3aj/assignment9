@@ -9,6 +9,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import requireAuth from "./middleware/requireAuth.js";
 import requireAdmin from "./middleware/requireAdmin.js";
+import validateId from "./middleware/validateId.js";
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -234,14 +235,8 @@ app.get("/api/authors", async (req, res, next) => {
   }
 });
 
-app.get("/api/authors/:id", async (req, res, next) => {
+app.get("/api/authors/:id", validateId, async (req, res, next) => {
   try {
-    if (!isValidObjectId(req.params.id)) {
-      return res.status(400).json({
-        error: "Invalid id"
-      });
-    }
-
     const author = await Author.findById(req.params.id);
 
     if (!author) {
@@ -271,14 +266,8 @@ app.post("/api/authors", async (req, res, next) => {
   }
 });
 
-app.patch("/api/authors/:id", requireAdmin, async (req, res, next) => {
+app.patch("/api/authors/:id", requireAdmin, validateId, async (req, res, next) => {
   try {
-    if (!isValidObjectId(req.params.id)) {
-      return res.status(400).json({
-        error: "Invalid id"
-      });
-    }
-
     const author = await Author.findById(req.params.id);
 
     if (!author) {
@@ -303,14 +292,8 @@ app.patch("/api/authors/:id", requireAdmin, async (req, res, next) => {
   }
 });
 
-app.delete("/api/authors/:id", requireAdmin, async (req, res, next) => {
+app.delete("/api/authors/:id", requireAdmin, validateId, async (req, res, next) => {
   try {
-    if (!isValidObjectId(req.params.id)) {
-      return res.status(400).json({
-        error: "Invalid id"
-      });
-    }
-
     const author = await Author.findById(req.params.id);
 
     if (!author) {
@@ -500,14 +483,8 @@ app.get("/api/books", async (req, res, next) => {
 
 // Get one book
 
-app.get("/api/books/:id", async (req, res, next) => {
+app.get("/api/books/:id", validateId, async (req, res, next) => {
   try {
-    if (!isValidObjectId(req.params.id)) {
-      return res.status(400).json({
-        error: "Invalid id"
-      });
-    }
-
     const book = await Book.findOne({
       _id: req.params.id,
       owner: req.user._id
@@ -554,14 +531,8 @@ app.post("/api/books", async (req, res, next) => {
 
 // Replace a book
 
-app.put("/api/books/:id", async (req, res, next) => {
+app.put("/api/books/:id", validateId, async (req, res, next) => {
   try {
-    if (!isValidObjectId(req.params.id)) {
-      return res.status(400).json({
-        error: "Invalid id"
-      });
-    }
-
     const book = await Book.findOne({
       _id: req.params.id,
       owner: req.user._id
@@ -600,14 +571,8 @@ app.put("/api/books/:id", async (req, res, next) => {
 
 // Update a book
 
-app.patch("/api/books/:id", async (req, res, next) => {
+app.patch("/api/books/:id", validateId, async (req, res, next) => {
   try {
-    if (!isValidObjectId(req.params.id)) {
-      return res.status(400).json({
-        error: "Invalid id"
-      });
-    }
-
     const book = await Book.findOne({
       _id: req.params.id,
       owner: req.user._id
@@ -642,14 +607,8 @@ app.patch("/api/books/:id", async (req, res, next) => {
 
 // Delete a book
 
-app.delete("/api/books/:id", async (req, res, next) => {
+app.delete("/api/books/:id", validateId, async (req, res, next) => {
   try {
-    if (!isValidObjectId(req.params.id)) {
-      return res.status(400).json({
-        error: "Invalid id"
-      });
-    }
-
     const book = await Book.findOne({
       _id: req.params.id,
       owner: req.user._id
