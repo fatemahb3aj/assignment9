@@ -1,0 +1,13 @@
+SHA-256: 0.660 ms
+bcrypt cost 10: 71.329 ms
+bcrypt cost 14: 1120.905 ms
+user1@example.com, attempt 1: 401, 356.77 ms
+user1@example.com, attempt 2: 401, 266.81 ms
+user1@example.com, attempt 3: 401, 266.76 ms
+user1@example.com, attempt 4: 401, 266.72 ms
+user1@example.com, attempt 5: 401, 271.64 ms
+unknown-test@example.com, attempt 1: 401, 277.10 ms
+unknown-test@example.com, attempt 2: 401, 259.78 ms
+unknown-test@example.com, attempt 3: 401, 250.90 ms
+unknown-test@example.com, attempt 4: 401, 254.77 ms
+unknown-test@example.com, attempt 5: 401, 253.24 ms
