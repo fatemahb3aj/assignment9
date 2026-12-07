@@ -1,3 +1,4 @@
+import { useAuth } from "./context/AuthContext.jsx";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { useState, useEffect } from "react";
@@ -31,6 +32,7 @@ const GENRES = [
 ];
 
 function ReadingList() {
+  const { user, logout } = useAuth();
   const [books, setBooks] = useState([]);
   const [authors, setAuthors] = useState([]);
   const [stats, setStats] = useState(null);
@@ -263,6 +265,12 @@ function ReadingList() {
     <main className="container">
 
       <h1>Reading List</h1>
+
+      <div className="user-info">
+        <p>Email: {user.email}</p>
+        <p>Role: {user.role}</p>
+        <button onClick={logout}>Logout</button>
+      </div>
 
       <StatsPanel stats={stats} />
 
