@@ -17,6 +17,8 @@ import {
 import StatsPanel from "./components/StatsPanel.jsx";
 import BookForm from "./components/BookForm.jsx";
 import "./App.css";
+import LoginForm from "./components/LoginForm.jsx";
+import { useAuth } from "./context/AuthContext.jsx";
 
 const GENRES = [
   "fiction",
@@ -27,7 +29,7 @@ const GENRES = [
   "other"
 ];
 
-export default function App() {
+function ReadingList() {
   const [books, setBooks] = useState([]);
   const [authors, setAuthors] = useState([]);
   const [stats, setStats] = useState(null);
@@ -526,4 +528,14 @@ export default function App() {
 
     </main>
   );
+}
+
+export default function App() {
+  const { user, token } = useAuth();
+
+  if (!user || !token) {
+    return <LoginForm />;
+  }
+
+  return <ReadingList />;
 }
