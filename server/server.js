@@ -10,6 +10,7 @@ import jwt from "jsonwebtoken";
 import requireAuth from "./middleware/requireAuth.js";
 import requireAdmin from "./middleware/requireAdmin.js";
 import validateId from "./middleware/validateId.js";
+import requestLogger from "./middleware/requestLogger.js";
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -23,6 +24,8 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
   console.error("JWT_SECRET must be at least 32 characters");
   process.exit(1);
 }
+
+app.use(requestLogger);
 
 app.use(cors({
   origin: clientOrigin,
