@@ -1,3 +1,5 @@
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { useState, useEffect } from "react";
 import {
   fetchBooks,
@@ -18,7 +20,6 @@ import StatsPanel from "./components/StatsPanel.jsx";
 import BookForm from "./components/BookForm.jsx";
 import "./App.css";
 import LoginForm from "./components/LoginForm.jsx";
-import { useAuth } from "./context/AuthContext.jsx";
 
 const GENRES = [
   "fiction",
@@ -531,11 +532,22 @@ function ReadingList() {
 }
 
 export default function App() {
-  const { user, token } = useAuth();
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<LoginForm />} />
 
-  if (!user || !token) {
-    return <LoginForm />;
-  }
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <ReadingList />
+            </ProtectedRoute>
+          }
+        />
 
-  return <ReadingList />;
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }

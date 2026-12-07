@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext.jsx";
 import "./LoginForm.css";
+import { useNavigate, useLocation } from "react-router-dom";
 
 export default function LoginForm() {
   const { login, register, message } = useAuth();
-
+  const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isRegistering, setIsRegistering] = useState(false);
@@ -22,6 +24,8 @@ export default function LoginForm() {
       } else {
         await login(email, password);
       }
+
+      navigate(location.state?.from || "/", { replace: true });
     } catch (error) {
       setError(error.message);
     } finally {
